@@ -441,6 +441,13 @@ function render(m){
   }
   $("period").textContent = m.period;
 
+  /* speed-to-lead card status: live overrides the pre-launch badge */
+  const w2s = $("w2-status");
+  if(w2s){
+    if(m.live){ w2s.className = "status st-live"; w2s.textContent = "● Live"; }
+    else { w2s.className = "status st-soon"; w2s.textContent = "● Launching soon"; }
+  }
+
   /* KPIs */
   $("k-speed").innerHTML     = m.kpis.speed;
   $("k-speed-foot").innerHTML= m.kpis.speedFoot;
