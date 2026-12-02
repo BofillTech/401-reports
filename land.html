@@ -196,6 +196,7 @@
   </footer>
 </div>
 
+<script src="gate.js"></script>
 <script>
 /* ======================================================================
    TWO sources, one tool, chosen by the Area you pick:
@@ -208,6 +209,20 @@
 const SUPA_URL  = "https://ldbrbpwfwhutzezbgsss.supabase.co";
 const SUPA_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkYnJicHdmd2h1dHplemJnc3NzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwMzEzMTYsImV4cCI6MjEwMTYwNzMxNn0.B6PV3yiqIFbg4_DzGPDU_j5ne_twC9dwJmC8I3yQY5U";
 const RPC_QUEUE = SUPA_URL + "/rest/v1/rpc/queue_land_targets";
+/* Queueing parcels for skip-trace costs money, so it needs the shared passcode. */
+async function queueGated(rows){
+  for(let attempt=0; attempt<2; attempt++){
+    if(!LDBR_GATE.get()){
+      const v=await LDBR_GATE.ask(attempt? "That passcode was not accepted. Try again." : "Enter the access passcode to queue parcels for skip-trace.");
+      if(!v) throw new Error("passcode needed");
+      LDBR_GATE.set(v);
+    }
+    const res=await LDBR_GATE.rpc(SUPA_URL, SUPA_ANON, "queue_land_targets_g", {p_rows:rows});
+    if(res.ok) return await res.json();
+    if(!res.locked) throw new Error("HTTP "+res.status);
+  }
+  throw new Error("passcode not accepted");
+}
 const RIDEM_URL = "https://risegis.ri.gov/hosting/rest/services/RIDEM/Tax_Parcels/MapServer/0/query";
 const PAGE = 1000;
 
@@ -556,9 +571,7 @@ async function sendToSkiptrace(){
     if(!rows.length){ toast("No parcel numbers in the current rows to enrich.", true); return; }
     const btn=$("skiptrace"), orig=btn.textContent; btn.disabled=true; btn.textContent="Sending…";
     try{
-      const res=await fetch(RPC_QUEUE,{method:"POST",headers:{"apikey":SUPA_ANON,"Authorization":"Bearer "+SUPA_ANON,"Content-Type":"application/json"},body:JSON.stringify({p_rows:rows.slice(0,1000)})});
-      if(!res.ok) throw new Error("HTTP "+res.status);
-      const d=await res.json(); const ins=(d&&d.inserted)||0, rec=(d&&d.received)||rows.length, dup=rec-ins;
+      const d=await queueGated(rows.slice(0,1000)); const ins=(d&&d.inserted)||0, rec=(d&&d.received)||rows.length, dup=rec-ins;
       toast("Queued "+rec+" statewide parcel"+(rec===1?"":"s")+" for owner enrichment — "+ins+" new"+(dup>0?" ("+dup+" already queued)":"")+".");
     }catch(e){ toast("Couldn't reach the enrichment queue: "+e.message, true); }
     finally{ btn.disabled=false; btn.textContent=orig; }
@@ -569,9 +582,7 @@ async function sendToSkiptrace(){
   if(!rows.length){ toast("No mailable street addresses in the current rows.", true); return; }
   const btn=$("skiptrace"), orig=btn.textContent; btn.disabled=true; btn.textContent="Sending…";
   try{
-    const res=await fetch(RPC_QUEUE,{method:"POST",headers:{"apikey":SUPA_ANON,"Authorization":"Bearer "+SUPA_ANON,"Content-Type":"application/json"},body:JSON.stringify({p_rows:rows})});
-    if(!res.ok) throw new Error("HTTP "+res.status);
-    const d=await res.json(); const ins=(d&&d.inserted)||0, rec=(d&&d.received)||rows.length, dup=rec-ins;
+    const d=await queueGated(rows); const ins=(d&&d.inserted)||0, rec=(d&&d.received)||rows.length, dup=rec-ins;
     toast("Sent "+rec+" parcel"+(rec===1?"":"s")+" to the skip-trace queue — "+ins+" new"+(dup>0?" ("+dup+" already queued)":"")+".");
   }catch(e){ toast("Couldn't reach the skip-trace queue: "+e.message, true); }
   finally{ btn.disabled=false; btn.textContent=orig; }

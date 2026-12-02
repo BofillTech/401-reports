@@ -141,6 +141,7 @@
   </footer>
 </div>
 
+<script src="gate.js"></script>
 <script>
 const SUPA_URL  = "https://ldbrbpwfwhutzezbgsss.supabase.co";
 const SUPA_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkYnJicHdmd2h1dHplemJnc3NzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwMzEzMTYsImV4cCI6MjEwMTYwNzMxNn0.B6PV3yiqIFbg4_DzGPDU_j5ne_twC9dwJmC8I3yQY5U";
@@ -172,7 +173,7 @@ function renderReactivation(r){
   const SAMPLE_R={total:207,house:164,land:43,email:151,mail:55,phone_consent:1,new:207,queued:0,contacted:0,replied:0,appointment:0};
   renderReactivation(SAMPLE_R);
   try{
-    const res=await fetch(RPC_REACT,{method:"POST",headers:{"apikey":SUPA_ANON,"Authorization":"Bearer "+SUPA_ANON,"Content-Type":"application/json"},body:"{}"});
+    const res=await LDBR_GATE.rpc(SUPA_URL, SUPA_ANON, "reactivation_metrics_g", {});
     if(res.ok){ const d=await res.json(); if(d && d.total!==undefined){ renderReactivation(d); const p=$("modePill"); p.className="pill live"; p.textContent="● Live"; } }
     else { const p=$("modePill"); p.className="pill sample"; p.textContent="◆ Sample"; $("footnote").textContent="Showing a representative snapshot — live figures resume when the database is reachable."; }
   }catch(e){ const p=$("modePill"); p.className="pill sample"; p.textContent="◆ Sample"; $("footnote").textContent="Showing a representative snapshot — live figures resume when the database is reachable."; }
